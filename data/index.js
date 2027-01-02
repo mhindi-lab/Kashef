@@ -1,1 +1,1 @@
-window.KASHEF_FILES = ["mzaco.js","27.js","locco.js","mavin.js","be-indie.js","trucult.js","marsy.js","lost-society.js","taif.js","autentico.js"];
+window.KASHEF_FILES = ["mzaco.js","27.js","locco.js","mavin.js","be-indie.js","trucult.js","marsy.js","lost-society.js","taif.js","autentico.js","suit-yourself.js","anywear.js","unauthorized.js","oudies.js","hawy.js","zaymo.js","eros.js","shal.js","jozee.js","atum.js","blaze.js","magma.js","evermount.js","dejavu.js","jayda-hany.js"];
