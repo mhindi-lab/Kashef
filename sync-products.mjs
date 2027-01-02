@@ -25,7 +25,7 @@ import{ createHash } from "node:crypto";
 import { pipeline } from "@xenova/transformers";
 import sharp from "sharp";
 async function writeFile(path, data) { if (path === HTML_FILE && typeof data === "string") { data = ensureBrandEntries(data); } return __fsWriteFile(path, data); }
-const BRAND_DIRECTORY = [ {name:"Lost Society", cat:"Men's Fashion", desc:"Egyptian streetwear label — graphic tees and everyday staples.", init:"LS", c1:"#3B434C", c2:"#20262D", link:"https://lost-societyy.myshopify.com/", photo:"https://lost-societyy.myshopify.com/cdn/shop/files/lost_logo.png"}, {name:"Taif", cat:"Men's Fashion", desc:"Cairo fashion label — shirts, tailoring and seasonal collections for men and women.", init:"TF", c1:"#3B434C", c2:"#20262D", link:"https://taifcai.com/", photo:"https://taifcai.com/cdn/shop/files/6X3_blk.png"}, {name:"Autentico", cat:"Men's Fashion", desc:"Made-in-Egypt streetwear label — essentials for men and women.", init:"AU", c1:"#3B434C", c2:"#20262D", link:"https://autenticoofficial.com/"} ];
+const BRAND_DIRECTORY = [ {name:"Lost Society", cat:"Men's Fashion", desc:"Egyptian streetwear label — graphic tees and everyday staples.", init:"LS", c1:"#3B434C", c2:"#20262D", link:"https://lost-societyy.myshopify.com/", photo:"https://lost-societyy.myshopify.com/cdn/shop/files/lost_logo.png"}, {name:"Taif", cat:"Men's Fashion", desc:"Cairo fashion label — shirts, tailoring and seasonal collections for men and women.", init:"TF", c1:"#3B434C", c2:"#20262D", link:"https://taifcai.com/", photo:"https://taifcai.com/cdn/shop/files/6X3_blk.png"}, {name:"Autentico", cat:"Men's Fashion", desc:"Made-in-Egypt streetwear label — essentials for men and women.", init:"AU", c1:"#3B434C", c2:"#20262D", link:"https://autenticoofficial.com/"}, {name:"Suit Yourself", cat:"Men's Fashion", desc:"Cairo streetwear: graphic tees, hoodies and sweatpants.", init:"SY", c1:"#3B434C", c2:"#20262D", link:"https://suityour-self.com/"}, {name:"AnyWear", cat:"Men's Fashion", desc:"Streetwear designed in Cairo.", init:"AW", c1:"#3B434C", c2:"#20262D", link:"https://anywear-eg.store/"}, {name:"Unauthorized", cat:"Men's Fashion", desc:"Cairo streetwear: double-sleeve shirts, hoodies and sweats.", init:"UA", c1:"#3B434C", c2:"#20262D", link:"https://unauthorizedclothes.com/"}, {name:"Oudies", cat:"Men's Fashion", desc:"Egyptian streetwear label.", init:"OU", c1:"#3B434C", c2:"#20262D", link:"https://www.oudies.com/"}, {name:"Hawy", cat:"Men's Fashion", desc:"Egyptian-inspired streetwear in kids and adult sizes.", init:"HW", c1:"#3B434C", c2:"#20262D", link:"https://hawy-eg.com/"}, {name:"ZAYMO", cat:"Men's Fashion", desc:"Oversized hoodies and crewnecks, made in Egypt.", init:"ZM", c1:"#3B434C", c2:"#20262D", link:"https://zaymo-eg.com/"}, {name:"Eros", cat:"Men's Fashion", desc:"Menswear and womenswear made in Egypt.", init:"ER", c1:"#3B434C", c2:"#20262D", link:"https://erosegypt.com/"}, {name:"Shal", cat:"Women's Fashion", desc:"Modest, affordable wear made in Egypt.", init:"SH", c1:"#D8B4A0", c2:"#BE8E76", link:"https://shalegypt.com/"}, {name:"Jozee", cat:"Women's Fashion", desc:"Handcrafted Egyptian dresses, kaftans and cardigans.", init:"JZ", c1:"#D8B4A0", c2:"#BE8E76", link:"https://jozeeboutique.com/"}, {name:"Atum", cat:"Men's Fashion", desc:"Egyptian sportswear and gym clothes.", init:"AT", c1:"#3B434C", c2:"#20262D", link:"https://www.atumegypt.com/"}, {name:"Blaze", cat:"Women's Fashion", desc:"Egyptian activewear and gym wear.", init:"BL", c1:"#D8B4A0", c2:"#BE8E76", link:"https://www.blaze-eg.com/"}, {name:"Magma", cat:"Men's Fashion", desc:"Egyptian sportswear and activewear.", init:"MG", c1:"#3B434C", c2:"#20262D", link:"https://www.magmasportswear.com/"}, {name:"Evermount", cat:"Women's Fashion", desc:"Egyptian modest sportswear and accessories.", init:"EV", c1:"#D8B4A0", c2:"#BE8E76", link:"https://evermountsports.com/"}, {name:"Dejavu", cat:"Shoes", desc:"Egyptian footwear and leather handbags.", init:"DJ", c1:"#0E6B62", c2:"#0A4F48", link:"https://dejavu.shoes/"}, {name:"Jayda Hany", cat:"Shoes", desc:"Egyptian footwear, bags and leather goods.", init:"JH", c1:"#0E6B62", c2:"#0A4F48", link:"https://jaydahany.com/"} ];
 function ensureBrandEntries(html) { const marker = "const BRANDS = ["; const at = html.indexOf(marker); if (at === -1) return html; const insertAt = at + marker.length; let inject = ""; for (const b of BRAND_DIRECTORY) { if (html.includes('{name:"' + b.name + '"')) continue; const photo = b.photo ? ', photo:"' + b.photo + '"' : ""; inject += '{name:"' + b.name + '", cat:"' + b.cat + '", desc:"' + b.desc + '", init:"' + b.init + '", c1:"' + b.c1 + '", c2:"' + b.c2 + '", link:"' + b.link + '"' + photo + '},'; } return inject ? html.slice(0, insertAt) + inject + html.slice(insertAt) : html; }
 const STORES = [
   { brand: "Mzaco", url: "https://mzaco-eg.com" },
@@ -38,6 +38,21 @@ const STORES = [
   { brand: "Lost Society", url: "https://lost-societyy.myshopify.com" },
   { brand: "Taif", url: "https://taifcai.com" },
   { brand: "Autentico", url: "https://autenticoofficial.com" },
+  { brand: "Suit Yourself", url: "https://suityour-self.com" },
+  { brand: "AnyWear", url: "https://anywear-eg.store" },
+  { brand: "Unauthorized", url: "https://unauthorizedclothes.com" },
+  { brand: "Oudies", url: "https://www.oudies.com" },
+  { brand: "Hawy", url: "https://hawy-eg.com" },
+  { brand: "ZAYMO", url: "https://zaymo-eg.com" },
+  { brand: "Eros", url: "https://erosegypt.com" },
+  { brand: "Shal", url: "https://shalegypt.com" },
+  { brand: "Jozee", url: "https://jozeeboutique.com" },
+  { brand: "Atum", url: "https://www.atumegypt.com" },
+  { brand: "Blaze", url: "https://www.blaze-eg.com" },
+  { brand: "Magma", url: "https://www.magmasportswear.com" },
+  { brand: "Evermount", url: "https://evermountsports.com" },
+  { brand: "Dejavu", url: "https://dejavu.shoes" },
+  { brand: "Jayda Hany", url: "https://jaydahany.com" },
 ];
 
 const PAGE_SIZE = 250; // Shopify's max per page

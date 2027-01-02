@@ -30,7 +30,7 @@ on:
   workflow_dispatch:
     inputs:
       cutout_limit:
-        description: "Max NEW garment cutouts to generate this run (blank = unlimited). Use a small number like 10 to test."
+        description: "Max NEW garment cutouts to generate this run (blank = 200). Use a small number like 10 to test."
         required: false
         default: ""
 
@@ -54,7 +54,8 @@ jobs:
 
       - name: Run product sync
         env:
-          CUTOUT_LIMIT: ${{ github.event.inputs.cutout_limit }}
+          # capped so a run with many new products still finishes inside the 6 hour job limit
+          CUTOUT_LIMIT: ${{ github.event.inputs.cutout_limit || '200' }}
         run: node sync-products.mjs
 
       - name: Commit updated catalog (if anything changed)
