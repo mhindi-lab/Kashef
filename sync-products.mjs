@@ -3,11 +3,9 @@
  * ---------------------------------------------------------------
  * Fetches every store's public /products.json feed directly from
  * Node (not a browser tab), paginates through the FULL catalog,
- * maps each product into Kashef's schema, and writes
- * synced-products.json next to kashef_9.html. It also bakes the
- * same product list directly into kashef_9.html (between the
- * SYNCED_PRODUCTS markers) so the site works standalone — just
- * opening the file — with zero server needed. It also strips any
+ * maps each product into Kashef's schema, and writes the catalog
+ * to data/ (one script per brand), which kashef_9.html loads. It
+ * also adds missing brand entries to the page and strips any
  * placeholder brand photo that isn't a real logo, falling back to
  * the honest colored-initials badge.
  *
@@ -21,6 +19,7 @@
  * ---------------------------------------------------------------
  */
 
+import { writeCatalog, readCatalog } from "./tools/catalog.mjs";
 import { writeFile as __fsWriteFile, readFile, mkdir } from "node:fs/promises";
 import{ createHash } from "node:crypto";
 import { pipeline } from "@xenova/transformers";
@@ -41,12 +40,9 @@ const STORES = [
   { brand: "Autentico", url: "https://autenticoofficial.com" },
 ];
 
-const OUTPUT_FILE = "synced-products.json";
 const PAGE_SIZE = 250; // Shopify's max per page
 
 const HTML_FILE = "kashef_9.html";
-const HTML_MARKER_START = "const SYNCED_PRODUCTS = [";
-const HTML_MARKER_END = "];\n/* END SYNCED_PRODUCTS */";
 
 const BRANDS_WITHOUT_REAL_LOGOS = [];
 
@@ -387,8 +383,7 @@ const CUTOUT_MIN_SOLIDITY = process.env.CUTOUT_MIN_SOLIDITY ? parseFloat(process
 
 async function loadCutoutCache() {
   try {
-    const raw = await readFile(OUTPUT_FILE, "utf-8");
-    const prev = JSON.parse(raw);
+    const prev = await readCatalog();
     const cache = new Map();
     for (const p of prev) {
       if (p.image && p.cutoutImage) cache.set(p.image, p.cutoutImage);
@@ -584,41 +579,24 @@ async function main() {
     return true;
   });
 
-  await writeFile(OUTPUT_FILE, JSON.stringify(deduped, null, 2));
+  await writeCatalog(deduped);
 
-  let bakedIntoHtml = false;
+  // the page itself only changes when a brand is added or a placeholder logo removed
   let logosFixed = 0;
   try {
-    let html = await readFile(HTML_FILE, "utf8");
-
-    const stripped = stripPlaceholderLogos(html);
-    html = stripped.html;
+    const original = await readFile(HTML_FILE, "utf8");
+    const stripped = stripPlaceholderLogos(original);
     logosFixed = stripped.count;
-
-    const startIdx = html.indexOf(HTML_MARKER_START);
-    const endIdx = startIdx === -1 ? -1 : html.indexOf(HTML_MARKER_END, startIdx);
-    if (startIdx !== -1 && endIdx !== -1) {
-      const before = html.slice(0, startIdx + HTML_MARKER_START.length);
-      const after = html.slice(endIdx);
-      // "<" is escaped so a title containing </script> cannot end the page's script block
-      const arrayBody = JSON.stringify(deduped, null, 2).replace(/^\[/, "").replace(/\]$/, "").replace(/</g, "\\u003c");
-      const newHtml = `${before}\n${arrayBody.trim()}\n${after}`;
-      await writeFile(HTML_FILE, newHtml);
-      bakedIntoHtml = true;
-    } else {
-      console.warn(`Warning: couldn't find the SYNCED_PRODUCTS markers in ${HTML_FILE} — skipped baking data into the HTML. synced-products.json was still written normally.`);
-    }
+    const next = ensureBrandEntries(stripped.html);
+    if (next !== original) await writeFile(HTML_FILE, next);
   } catch (err) {
-    console.warn(`Warning: couldn't update ${HTML_FILE} (${err.message}). synced-products.json was still written normally.`);
+    console.warn(`Warning: couldn't update ${HTML_FILE} (${err.message}). The catalog in data/ was still written normally.`);
   }
 
   console.log("\n--- Kashef sync summary ---");
   summary.forEach((line) => console.log(line));
-  console.log(`\nWrote ${deduped.length} total products to ${OUTPUT_FILE}`);
+  console.log(`\nWrote ${deduped.length} total products to data/`);
   console.log(`Cutouts — new: ${cutoutsGenerated}, reused from cache: ${cutoutsReused}, skipped (failed quality check): ${cutoutsSkipped}`);
-  if (bakedIntoHtml) {
-    console.log(`Also baked ${deduped.length} products directly into ${HTML_FILE} — it now works standalone, no server needed.`);
-  }
   if (logosFixed) {
     console.log(`Removed ${logosFixed} placeholder brand photo(s) that weren't real logos — those brands now show initials instead.`);
   }

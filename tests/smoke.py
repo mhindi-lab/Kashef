@@ -17,7 +17,9 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())
     page.goto(page_url)
-    page.wait_for_timeout(1500)
+    page.wait_for_function("window.kashefCatalogReady === true", timeout=30000)
+    page.wait_for_timeout(1000)
+    check(page.evaluate("new Set(PRODUCTS.filter(p => p.source).map(p => p.brand)).size >= 10"), "catalog loads from data/ for all ten stores")
 
     def search(q):
         page.evaluate("q => { document.getElementById('heroSearch').value = q; runSearch(); }", q)
@@ -71,7 +73,6 @@ with sync_playwright() as p:
     check(bad["entity"], "entities in store text still display as characters")
     check(bad["filterValue"], "filter values with quotes still work")
     sync = (pathlib.Path(__file__).resolve().parent.parent / "sync-products.mjs").read_text(encoding="utf-8")
-    check(r'.replace(/</g, "\\u003c")' in sync, "sync escapes '<' in the baked data")
     page.evaluate('() => { clearAllFilters(); filterState.query = String(); applyFilters(); }')
     check(page.evaluate("""() => { const a={name:'Zz Twin',brand:'Qq',cat:'Bags',price:'1 EGP',color:'Teal',platform:'website',icon:'bag',inStock:true};
       PRODUCTS.push(a,{...a,color:'Red'}); const ok = productCard(a,0).includes('· Teal'); PRODUCTS.length -= 2; return ok; }"""), "same-name colour variants show their colour")

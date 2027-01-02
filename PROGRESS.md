@@ -7,7 +7,7 @@
 - Review `dev`, then open a pull request to `main` to publish. Category and page-weight fixes reach the catalog at the first sync after that.
 - Decide whether non-fashion items (Be-Indie snacks) belong on Kashef; some still get odd categories.
 - Mzaco "W27 Round Striped" and similar names do not say what the item is; check them and say which category.
-- The page still holds the catalog twice (baked into the HTML and in synced-products.json). Removing one changes how the site loads: approve first.
+- Before publishing: main's sync keeps editing the old page layout, so merge main into dev, rebuild data/ and resolve the conflict first.
 
 ## Done
 - Sold-out search (2027-01-02): when a search or filter only matches sold-out items, the page says they are sold out and offers a button to show them. A new search or filter change hides them again; sorting keeps them.
@@ -21,4 +21,4 @@
 - Phone (375px): Search button and filter lists stay on screen.
 - Sync no longer writes unused embeddings (about half of the catalog size).
 - More category rules, checked by `node tests/classify.mjs`.
-
+- Catalog split (owner approved 2027-01-02): products moved out of the page into data/, one file per brand.

@@ -14,15 +14,16 @@ A shopping search site for Egyptian local brands. Shoppers search across brands 
 ## Architecture (static site, no server)
 | File | Role |
 |---|---|
-| `kashef_9.html` | The whole site: CSS, HTML and JS. About 8 MB, mostly the baked `SYNCED_PRODUCTS` array |
-| `synced-products.json` | Generated catalog, fetched by the page on load |
-| `sync-products.mjs` | Fetches each store's Shopify `/products.json`, classifies products, makes cutouts, writes the JSON and bakes it into the HTML |
+| `kashef_9.html` | The whole site: CSS, HTML and JS |
+| `data/` | Generated catalog: one script per brand plus `index.js`, loaded by `loadCatalog()` |
+| `tools/catalog.mjs` | Reads and writes `data/` |
+| `sync-products.mjs` | Fetches each store's Shopify `/products.json`, classifies products, makes cutouts and writes `data/` |
 | `cutouts/` | Generated product images |
 | `.github/workflows/sync-products.yml` | Runs the sync every 6 hours on `main` and commits the result. A run takes about 2 hours |
 
 Hosting is GitHub Pages from `main`.
 
-**Never read `kashef_9.html` or `synced-products.json` in full.** Use `grep -n`, then read small line ranges. Never hand-edit generated data between `const SYNCED_PRODUCTS = [` and `/* END SYNCED_PRODUCTS */`, or anything in `cutouts/`.
+**Never read `kashef_9.html` or `data/` files in full.** Use `grep -n`, then read small line ranges. Never hand-edit anything in `data/` or `cutouts/`.
 
 ## Important functionality (must keep working)
 - Search: `applyFilters`, `normalize` (synonyms and typos), `tokenScore`, price phrases like "under 2000".
@@ -32,7 +33,7 @@ Hosting is GitHub Pages from `main`.
 - "List your brand" form: opens an email to `LISTING_INBOX`.
 - Sync: store list `STORES`; categories from `classifyByKeywords` (title first), then embeddings. Test items and 0-price items are skipped.
 - Some logic and lists exist in both the HTML and the sync script. Change both when needed.
-- The sync script edits the HTML by markers (`SYNCED_PRODUCTS`, `const BRANDS = [`). Keep them.
+- The sync script edits the HTML by markers (`const BRANDS = [`). Keep it.
 
 ## Design rules (current look, keep it)
 - Colours from `:root`: bg #FAFAF7, ink #14171C, teal #0E6B62, brass #C9A15D, line #E7E4DC.
