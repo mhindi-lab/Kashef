@@ -90,6 +90,14 @@ with sync_playwright() as p:
         r = search(q)
         check(r["n"] > 0, f"'{q}' finds products ({r['n']})")
     check(search("ززقق")["n"] == 0, "unknown Arabic word returns nothing")
+    page.set_viewport_size({"width": 375, "height": 740}); page.wait_for_timeout(600)
+    page.evaluate("() => { filterState.query = String(); clearAllFilters(); togglePanel('brand'); }"); page.wait_for_timeout(600)
+    box = page.evaluate("""() => { const r = document.querySelector('.fpill.open .fpill-panel').getBoundingClientRect();
+      const b = document.querySelector('.search-btn').getBoundingClientRect();
+      return {page: document.documentElement.scrollWidth, left: r.left, right: r.right, top: r.top, bottom: r.bottom, button: b.right}; }""")
+    check(box["page"] <= 375 and box["button"] <= 375, f"phone: no sideways scroll and Search button on screen {box}")
+    check(box["left"] >= 0 and box["right"] <= 375 and box["top"] >= 0 and box["bottom"] <= 740, "phone: open filter list is on screen")
+    page.evaluate("togglePanel('brand')")
     check(not errors, f"no JavaScript errors {errors[:3]}")
     browser.close()
 
