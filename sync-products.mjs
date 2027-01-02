@@ -489,7 +489,7 @@ async function generateCutout(imageUrl) {
 }
 
 async function mapProduct(sp, storeUrl, brandName) {
-  const { cat, emb, unisex } = await classifyWithAI(
+  const { cat, unisex } = await classifyWithAI(
     sp.title || "",
     `${sp.product_type || ""} ${Array.isArray(sp.tags) ? sp.tags.join(" ") : sp.tags || ""}`
   );
@@ -506,7 +506,6 @@ async function mapProduct(sp, storeUrl, brandName) {
     name: sp.title,
     brand: brandName || sp.vendor || "Unknown Brand",
     cat: cat.name,
-    emb: emb,
     unisex: unisex,
     price: `${Math.round(parseFloat(firstVariant.price || 0))} EGP`,
     icon: cat.icon,
