@@ -1,0 +1,20 @@
+name: Probe candidate stores
+on:
+  push:
+    branches: [dev]
+    paths: [tools/candidates.txt]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node tools/probe-stores.mjs
+      - name: Publish result as a notice
+        run: |
+          text=$(sed 's/%/%25/g' probe-result.txt | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=probe::$text"
