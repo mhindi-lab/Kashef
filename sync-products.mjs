@@ -121,13 +121,13 @@ async function getCategoryEmbeddings() {
   return _categoryEmbeddings;
 }
 
-const KASHEF_WOMEN_ONLY_WORDS = ["skirt","skirts","crop","gown","gowns","blouse","blouses","romper","rompers","jumpsuit","jumpsuits","bra","bralette","legging","leggings","abaya","abayas","hijab","hijabs","skort","skorts"];
+const KASHEF_WOMEN_ONLY_WORDS = ["skirt","skirts","crop","gown","gowns","blouse","blouses","romper","rompers","jumpsuit","jumpsuits","bra","bralette","bustier","corset","camisole","legging","leggings","abaya","abayas","hijab","hijabs","skort","skorts"];
 const KASHEF_DRESS_EXCEPTION_RE = /\bdress(es)?\b(?!\s*(shirt|shirts|pant|pants|shoe|shoes|code|sock|socks|watch|watches))/;
-const KASHEF_CLOTHING_WORDS = ["shirt","shirts","tee","tees","tshirt","hoodie","hoodies","sweatpants","sweatshirt","sweatshirts","sweater","sweaters","jacket","jackets","crewneck","crewnecks","short","shorts","pant","pants","jean","jeans","trouser","trousers","cargo","polo","polos","tracksuit","tracksuits","jogger","joggers","top","tops","blazer","blazers","coat","coats","vest","vests","cardigan","cardigans","sock","socks","henley"];
+const KASHEF_CLOTHING_WORDS = ["shirt","shirts","tee","tees","tshirt","hoodie","hoodies","sweatpant","sweatpants","sweatshirt","sweatshirts","sweater","sweaters","jacket","jackets","crewneck","crewnecks","short","shorts","pant","pants","jean","jeans","trouser","trousers","cargo","polo","polos","tracksuit","tracksuits","jogger","joggers","top","tops","blazer","blazers","coat","coats","vest","vests","cardigan","cardigans","sock","socks","henley","jumper","jumpers","tank","tanks","denim","pullover","sweats","setsweatpants","jersey","jorts","boxer","boxers","sleeve","waistcoat","knit"];
 const KASHEF_MEN_ONLY_RE = /\b(compression|muscle\s*(fit|tee|shirt)|cut\s*shirt)\b/;
-const KASHEF_SHOES_WORDS = ["shoe","shoes","sneaker","sneakers","boot","boots","sandal","sandals","slipper","slippers","slide","slides","footwear","heel","heels","flat","flats"];
+const KASHEF_SHOES_WORDS = ["shoe","shoes","sneaker","sneakers","boot","boots","sandal","sandals","slipper","slippers","slide","slides","footwear","heel","heels","flat","flats","clog","clogs"];
 const KASHEF_BAGS_WORDS = ["bag","bags","backpack","backpacks","tote","totes","handbag","handbags","purse","purses","wallet","wallets","clutch","clutches"];
-const KASHEF_ACCESSORIES_WORDS = ["jewelry","jewellery","ring","rings","necklace","necklaces","bracelet","bracelets","earring","earrings","watch","watches","belt","belts","cap","caps","beanie","beanies","sunglasses","hat","hats"];
+const KASHEF_ACCESSORIES_WORDS = ["jewelry","jewellery","ring","rings","necklace","necklaces","bracelet","bracelets","earring","earrings","watch","watches","belt","belts","cap","caps","beanie","beanies","sunglasses","hat","hats","holder","cardholder"];
 const KASHEF_MAKEUP_WORDS = ["makeup","lipstick","lipsticks","foundation","mascara","eyeliner","blush","concealer","eyeshadow","lipgloss"];
 const KASHEF_HAIRCARE_WORDS = ["shampoo","conditioner","hairspray"];
 const KASHEF_SKINCARE_WORDS = ["moisturizer","cleanser","sunscreen","skincare","toner"];
@@ -135,38 +135,42 @@ const KASHEF_PERFUME_WORDS = ["perfume","perfumes","cologne","fragrance","fragra
 const KASHEF_WOMEN_SIGNAL = ["women","womens","woman","ladies","lady","girls","girl","female"];
 const KASHEF_MEN_SIGNAL = ["men","mens","man","guys","guy","boys","boy","male"];
 
-async function classifyWithAI(text) {
-  const clean = (text || "").trim();
-  if (!clean) { return { cat: CATEGORIES.find((c) => c.name === "Accessories") || CATEGORIES[0], emb: null, unisex: false }; }
-  const emb = await embedText(clean);
-  const lower = clean.toLowerCase().replace(/'s\b/g, "s");
-  const words = lower.split(/[^a-z]+/).filter(Boolean);
-  const wordSet = new Set(words);
-  const has = (arr) => arr.some((w) => wordSet.has(w));
-  const hasWomenSignal = has(KASHEF_WOMEN_SIGNAL);
-  const hasMenSignal = has(KASHEF_MEN_SIGNAL);
+// Keyword rules for one piece of text. Returns null when no word is clear.
+function classifyByKeywords(text) {
+  const lower = (text || "").toLowerCase().replace(/'s\b/g, "s").replace(/\bzip[\s-]?ups?\b/g, "jacket").replace(/\bcrew[\s-]neck/g, "crewneck");
+  const words = new Set(lower.split(/[^a-z]+/).filter(Boolean));
+  const has = (arr) => arr.some((w) => words.has(w));
+  const pick = (name, unisex = false) => ({ name, unisex });
 
-  if (has(KASHEF_WOMEN_ONLY_WORDS) || KASHEF_DRESS_EXCEPTION_RE.test(lower)) {
-    const women = CATEGORIES.find((c) => c.name === "Women's Fashion");
-    return { cat: women || CATEGORIES[0], emb, unisex: false };
-  }
-  if (KASHEF_MEN_ONLY_RE.test(lower)) {
-    const men = CATEGORIES.find((c) => c.name === "Men's Fashion");
-    return { cat: men || CATEGORIES[0], emb, unisex: false };
-  }
-  if (has(KASHEF_CLOTHING_WORDS)) {
-    if (hasWomenSignal) { const women = CATEGORIES.find((c) => c.name === "Women's Fashion"); return { cat: women || CATEGORIES[0], emb, unisex: false }; }
-    if (hasMenSignal) { const men = CATEGORIES.find((c) => c.name === "Men's Fashion"); return { cat: men || CATEGORIES[0], emb, unisex: false }; }
-    const men = CATEGORIES.find((c) => c.name === "Men's Fashion");
-    return { cat: men || CATEGORIES[0], emb, unisex: true };
-  }
+  if (has(KASHEF_WOMEN_ONLY_WORDS) || KASHEF_DRESS_EXCEPTION_RE.test(lower)) return pick("Women's Fashion");
+  if (KASHEF_MEN_ONLY_RE.test(lower)) return pick("Men's Fashion");
+  if (has(KASHEF_CLOTHING_WORDS)) return pick("Men's Fashion", true);
   const directMatches = [
     ["Shoes", KASHEF_SHOES_WORDS], ["Bags", KASHEF_BAGS_WORDS], ["Accessories", KASHEF_ACCESSORIES_WORDS],
     ["Makeup", KASHEF_MAKEUP_WORDS], ["Hair Care", KASHEF_HAIRCARE_WORDS], ["Skin Care", KASHEF_SKINCARE_WORDS],
     ["Perfumes", KASHEF_PERFUME_WORDS],
   ];
-  for (const [name, list] of directMatches) {
-    if (has(list)) { const cat = CATEGORIES.find((c) => c.name === name); return { cat: cat || CATEGORIES[0], emb, unisex: false }; }
+  for (const [name, list] of directMatches) if (has(list)) return pick(name);
+  if (words.has("zipper")) return pick("Men's Fashion", true);
+  return null;
+}
+
+// The product's own title wins; type and tags are only a fallback,
+// because stores often tag items with unrelated words.
+async function classifyWithAI(title, extra) {
+  const clean = `${extra || ""} ${title || ""}`.trim();
+  if (!clean) { return { cat: CATEGORIES.find((c) => c.name === "Accessories") || CATEGORIES[0], emb: null, unisex: false }; }
+  const emb = await embedText(clean);
+
+  const hit = classifyByKeywords(title) || classifyByKeywords(extra);
+  if (hit) {
+    let { name, unisex } = hit;
+    if (unisex) {
+      const words = new Set(clean.toLowerCase().replace(/'s\b/g, "s").split(/[^a-z]+/));
+      if (KASHEF_WOMEN_SIGNAL.some((w) => words.has(w))) { name = "Women's Fashion"; unisex = false; }
+      else if (KASHEF_MEN_SIGNAL.some((w) => words.has(w))) { unisex = false; }
+    }
+    return { cat: CATEGORIES.find((c) => c.name === name) || CATEGORIES[0], emb, unisex };
   }
 
   const catEmbeddings = await getCategoryEmbeddings();
@@ -486,7 +490,8 @@ async function generateCutout(imageUrl) {
 
 async function mapProduct(sp, storeUrl, brandName) {
   const { cat, emb, unisex } = await classifyWithAI(
-    `${sp.product_type || ""} ${(sp.tags || []).join ? (sp.tags || []).join(" ") : sp.tags || ""} ${sp.title || ""}`
+    sp.title || "",
+    `${sp.product_type || ""} ${Array.isArray(sp.tags) ? sp.tags.join(" ") : sp.tags || ""}`
   );
   const variants = sp.variants || [];
   const firstVariant = variants[0] || {};
@@ -544,7 +549,8 @@ async function main() {
     const storeUrl = store.url.replace(/\/$/, "");
     try {
       const products = await fetchAllProducts(storeUrl);
-      const mapped = await Promise.all(products.map((sp) => mapProduct(sp, storeUrl, store.brand)));
+      const real = products.filter((sp) => !/^test\b/i.test((sp.title || "").trim()) && parseFloat(sp.variants?.[0]?.price || 0) > 0);
+      const mapped = await Promise.all(real.map((sp) => mapProduct(sp, storeUrl, store.brand)));
 
       let _cutoutProgress = 0;
       for (const p of mapped) {
