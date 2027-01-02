@@ -75,6 +75,10 @@ with sync_playwright() as p:
     page.evaluate('() => { clearAllFilters(); filterState.query = String(); applyFilters(); }')
     check(page.evaluate("""() => { const a={name:'Zz Twin',brand:'Qq',cat:'Bags',price:'1 EGP',color:'Teal',platform:'website',icon:'bag',inStock:true};
       PRODUCTS.push(a,{...a,color:'Red'}); const ok = productCard(a,0).includes('· Teal'); PRODUCTS.length -= 2; return ok; }"""), "same-name colour variants show their colour")
+    page.evaluate('() => { clearAllFilters(); filterState.query = String(); applyFilters(); }')
+    pg = page.evaluate("""() => { filterState.query=''; applyFilters(); const g=document.getElementById('productGrid');
+      const first=g.children.length; showMore(); return {first, second:g.children.length, total:currentProductList.length}; }""")
+    check(pg["first"] == 48 and pg["second"] == 96 and pg["total"] > 96, f"results load in pages {pg}")
     check(not errors, f"no JavaScript errors {errors[:3]}")
     browser.close()
 

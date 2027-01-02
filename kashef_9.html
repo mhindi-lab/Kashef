@@ -344,6 +344,9 @@
     .fpill-btn{ padding:7px 12px; font-size:12.5px; }
   }
 
+  .more-btn{ display:block; margin:18px auto 0; padding:11px 24px; border-radius:100px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:600 14px 'Inter',sans-serif; cursor:pointer; }
+  .more-btn:hover{ border-color:var(--teal); color:var(--teal); }
+  .more-btn[hidden]{ display:none; }
   .product-grid{
     display:grid; grid-template-columns:repeat(4,1fr); gap:22px;
     position:relative; z-index:1;
@@ -514676,8 +514679,29 @@ function renderProducts(list, soldOutCount = 0){
     empty.style.display = 'block';
   } else {
     empty.style.display = 'none';
-    grid.innerHTML = list.map(productCard).join('');
+    grid.innerHTML = list.slice(0, PAGE_SIZE).map(productCard).join('');
   }
+  updateMoreButton();
+}
+
+const PAGE_SIZE = 48;
+function updateMoreButton(){
+  const grid = document.getElementById('productGrid');
+  let btn = document.getElementById('moreBtn');
+  if(!btn){
+    btn = document.createElement('button');
+    btn.id = 'moreBtn'; btn.type = 'button'; btn.className = 'more-btn'; btn.onclick = showMore;
+    grid.after(btn);
+  }
+  const left = window.currentProductList.length - grid.children.length;
+  btn.hidden = left <= 0;
+  btn.textContent = `Show more (${left} left)`;
+}
+function showMore(){
+  const grid = document.getElementById('productGrid');
+  const from = grid.children.length;
+  grid.insertAdjacentHTML('beforeend', window.currentProductList.slice(from, from + PAGE_SIZE).map((p, i) => productCard(p, from + i)).join(''));
+  updateMoreButton();
 }
 
 function renderBrands(){
