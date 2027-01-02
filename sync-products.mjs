@@ -121,13 +121,13 @@ async function getCategoryEmbeddings() {
   return _categoryEmbeddings;
 }
 
-const KASHEF_WOMEN_ONLY_WORDS = ["skirt","skirts","crop","gown","gowns","blouse","blouses","romper","rompers","jumpsuit","jumpsuits","bra","bralette","bustier","corset","camisole","legging","leggings","abaya","abayas","hijab","hijabs","skort","skorts"];
+const KASHEF_WOMEN_ONLY_WORDS = ["skirt","skirts","crop","gown","gowns","blouse","blouses","romper","rompers","jumpsuit","jumpsuits","bra","bralette","bustier","corset","camisole","legging","leggings","abaya","abayas","hijab","hijabs","skort","skorts","bodysuit","halter","tunic","coverup"];
 const KASHEF_DRESS_EXCEPTION_RE = /\bdress(es)?\b(?!\s*(shirt|shirts|pant|pants|shoe|shoes|code|sock|socks|watch|watches))/;
-const KASHEF_CLOTHING_WORDS = ["shirt","shirts","tee","tees","tshirt","hoodie","hoodies","sweatpant","sweatpants","sweatshirt","sweatshirts","sweater","sweaters","jacket","jackets","crewneck","crewnecks","short","shorts","pant","pants","jean","jeans","trouser","trousers","cargo","polo","polos","tracksuit","tracksuits","jogger","joggers","top","tops","blazer","blazers","coat","coats","vest","vests","cardigan","cardigans","sock","socks","henley","jumper","jumpers","tank","tanks","denim","pullover","sweats","setsweatpants","jersey","jorts","boxer","boxers","sleeve","waistcoat","knit"];
+const KASHEF_CLOTHING_WORDS = ["shirt","shirts","tee","tees","tshirt","hoodie","hoodies","sweatpant","sweatpants","sweatshirt","sweatshirts","sweater","sweaters","jacket","jackets","crewneck","crewnecks","short","shorts","pant","pants","jean","jeans","trouser","trousers","cargo","polo","polos","tracksuit","tracksuits","jogger","joggers","top","tops","blazer","blazers","coat","coats","vest","vests","cardigan","cardigans","sock","socks","henley","jumper","jumpers","tank","tanks","denim","pullover","sweats","setsweatpants","jersey","jorts","boxer","boxers","sleeve","waistcoat","knit","gilet","turtleneck"];
 const KASHEF_MEN_ONLY_RE = /\b(compression|muscle\s*(fit|tee|shirt)|cut\s*shirt)\b/;
 const KASHEF_SHOES_WORDS = ["shoe","shoes","sneaker","sneakers","boot","boots","sandal","sandals","slipper","slippers","slide","slides","footwear","heel","heels","flat","flats","clog","clogs"];
 const KASHEF_BAGS_WORDS = ["bag","bags","backpack","backpacks","tote","totes","handbag","handbags","purse","purses","wallet","wallets","clutch","clutches"];
-const KASHEF_ACCESSORIES_WORDS = ["jewelry","jewellery","ring","rings","necklace","necklaces","bracelet","bracelets","earring","earrings","watch","watches","belt","belts","cap","caps","beanie","beanies","sunglasses","hat","hats","holder","cardholder"];
+const KASHEF_ACCESSORIES_WORDS = ["jewelry","jewellery","ring","rings","necklace","necklaces","bracelet","bracelets","earring","earrings","watch","watches","belt","belts","cap","caps","beanie","beanies","sunglasses","hat","hats","holder","cardholder","keychain","scarf","scrunchie","pashmina"];
 const KASHEF_MAKEUP_WORDS = ["makeup","lipstick","lipsticks","foundation","mascara","eyeliner","blush","concealer","eyeshadow","lipgloss"];
 const KASHEF_HAIRCARE_WORDS = ["shampoo","conditioner","hairspray"];
 const KASHEF_SKINCARE_WORDS = ["moisturizer","cleanser","sunscreen","skincare","toner"];
@@ -137,7 +137,7 @@ const KASHEF_MEN_SIGNAL = ["men","mens","man","guys","guy","boys","boy","male"];
 
 // Keyword rules for one piece of text. Returns null when no word is clear.
 function classifyByKeywords(text) {
-  const lower = (text || "").toLowerCase().replace(/'s\b/g, "s").replace(/\bzip[\s-]?ups?\b/g, "jacket").replace(/\bcrew[\s-]neck/g, "crewneck");
+  const lower = (text || "").toLowerCase().replace(/'s\b/g, "s").replace(/\bzip[\s-]?ups?\b/g, "jacket").replace(/\bcrew[\s-]neck/g, "crewneck").replace(/\bquarter[\s-]zip\b/g, "jacket");
   const words = new Set(lower.split(/[^a-z]+/).filter(Boolean));
   const has = (arr) => arr.some((w) => words.has(w));
   const pick = (name, unisex = false) => ({ name, unisex });
@@ -151,7 +151,7 @@ function classifyByKeywords(text) {
     ["Perfumes", KASHEF_PERFUME_WORDS],
   ];
   for (const [name, list] of directMatches) if (has(list)) return pick(name);
-  if (words.has("zipper")) return pick("Men's Fashion", true);
+  if (words.has("zipper") || words.has("set")) return pick("Men's Fashion", true);
   return null;
 }
 
