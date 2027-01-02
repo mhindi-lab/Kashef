@@ -344,6 +344,7 @@
     .fpill-btn{ padding:7px 12px; font-size:12.5px; }
   }
 
+  :focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
   .more-btn{ display:block; margin:18px auto 0; padding:11px 24px; border-radius:100px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:600 14px 'Inter',sans-serif; cursor:pointer; }
   .more-btn:hover{ border-color:var(--teal); color:var(--teal); }
   .more-btn[hidden]{ display:none; }
@@ -649,13 +650,13 @@
       <p>Pick a starting point — you can always refine with search, category, or brand filters after.</p>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:32px;">
-      <div class="gg-card" style="background:linear-gradient(135deg,#D8B4A0,#BE8E76);" onclick="selectCategoryFromCard('Women\'s Fashion')">
+      <div class="gg-card" tabindex="0" role="button" style="background:linear-gradient(135deg,#D8B4A0,#BE8E76);" onclick="selectCategoryFromCard('Women\'s Fashion')">
         <div style="color:#fff;">
           <div class="mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-bottom:8px;">Discover</div>
           <div class="display" style="font-weight:800;font-size:34px;">Women</div>
         </div>
       </div>
-      <div class="gg-card" style="background:linear-gradient(135deg,#3B434C,#20262D);" onclick="selectCategoryFromCard('Men\'s Fashion')">
+      <div class="gg-card" tabindex="0" role="button" style="background:linear-gradient(135deg,#3B434C,#20262D);" onclick="selectCategoryFromCard('Men\'s Fashion')">
         <div style="color:#fff;">
           <div class="mono" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-bottom:8px;">Discover</div>
           <div class="display" style="font-weight:800;font-size:34px;">Men</div>
@@ -514616,7 +514617,7 @@ function renderCategories(){
     const count = PRODUCTS.filter(p => catMatches(p.cat, c.name) && p.inStock).length;
     const empty = count === 0;
     return `
-    <div class="cat-card ${empty ? 'cat-empty' : ''}" onclick="selectCategoryFromCard('${c.name.replace(/'/g,"\\'")}')">
+    <div class="cat-card ${empty ? 'cat-empty' : ''}" tabindex="0" role="button" onclick="selectCategoryFromCard('${c.name.replace(/'/g,"\\'")}')">
       <div class="bg" style="background:${grad(c.c1,c.c2)}">
         <img src="${c.photo}" alt="${c.name}" loading="lazy">
       </div>
@@ -514641,7 +514642,7 @@ function productCard(p, i){
     ? `<span class="soldout-badge">Sold Out</span>`
     : (p.onSale ? `<span class="sale-badge">Sale</span>` : '');
   return `
-    <div class="p-card ${!p.inStock ? 'out-of-stock' : ''}" onclick="openProductModal(${i})">
+    <div class="p-card ${!p.inStock ? 'out-of-stock' : ''}" tabindex="0" role="button" aria-label="${esc(p.name)}" onclick="openProductModal(${i})">
       <div class="p-thumb" style="background:${esc(grad(p.c1,p.c2))}">
         <a href="${safeUrl(p.link)}" target="_blank" rel="noopener" class="source-badge" onclick="event.stopPropagation()">${PLATFORM_ICON[p.platform]} ${p.platform === 'website' ? 'Website' : esc(p.platform[0].toUpperCase()+p.platform.slice(1))}</a>
         ${stockBadge}
@@ -515150,6 +515151,7 @@ function toggleDrawer(){
 }
 
 /* ---------------- PRODUCT DETAIL MODAL ---------------- */
+let modalReturnFocus = null;
 function openProductModal(i){
   const p = window.currentProductList[i];
   if(!p) return;
@@ -515175,10 +515177,13 @@ function openProductModal(i){
   `;
   document.getElementById('productModalBackdrop').classList.add('open');
   document.body.classList.add('no-scroll');
+  modalReturnFocus = document.activeElement;
+  document.querySelector('#productModalBackdrop .modal-close').focus();
 }
 function closeProductModal(){
   document.getElementById('productModalBackdrop').classList.remove('open');
   document.body.classList.remove('no-scroll');
+  if(modalReturnFocus){ modalReturnFocus.focus(); modalReturnFocus = null; }
 }
 
 /* ---------------- LIST YOUR BRAND MODAL ---------------- */
@@ -515344,6 +515349,14 @@ if(new URLSearchParams(location.search).get('admin') === '1'){
     }
   });
 }
+
+/* Enter or Space opens a focused card */
+document.addEventListener('keydown', e => {
+  if((e.key === 'Enter' || e.key === ' ') && e.target.matches('.p-card, .cat-card, .gg-card')){
+    e.preventDefault();
+    e.target.click();
+  }
+});
 
 /* close modals / drawer with Escape */
 document.addEventListener('keydown', e => {

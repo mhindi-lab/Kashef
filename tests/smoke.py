@@ -79,6 +79,12 @@ with sync_playwright() as p:
     pg = page.evaluate("""() => { filterState.query=''; applyFilters(); const g=document.getElementById('productGrid');
       const first=g.children.length; showMore(); return {first, second:g.children.length, total:currentProductList.length}; }""")
     check(pg["first"] == 48 and pg["second"] == 96 and pg["total"] > 96, f"results load in pages {pg}")
+    page.evaluate('() => { clearAllFilters(); filterState.query = String(); applyFilters(); }')
+    search("hoodie")
+    page.focus("#productGrid .p-card"); page.keyboard.press("Enter"); page.wait_for_timeout(400)
+    opened = page.evaluate("document.activeElement.classList.contains('modal-close')")
+    page.keyboard.press("Escape"); page.wait_for_timeout(400)
+    check(opened and page.evaluate("document.activeElement.classList.contains('p-card')"), "cards open by keyboard and focus returns")
     check(not errors, f"no JavaScript errors {errors[:3]}")
     browser.close()
 
