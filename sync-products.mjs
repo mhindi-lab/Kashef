@@ -601,7 +601,8 @@ async function main() {
     if (startIdx !== -1 && endIdx !== -1) {
       const before = html.slice(0, startIdx + HTML_MARKER_START.length);
       const after = html.slice(endIdx);
-      const arrayBody = JSON.stringify(deduped, null, 2).replace(/^\[/, "").replace(/\]$/, "");
+      // "<" is escaped so a title containing </script> cannot end the page's script block
+      const arrayBody = JSON.stringify(deduped, null, 2).replace(/^\[/, "").replace(/\]$/, "").replace(/</g, "\\u003c");
       const newHtml = `${before}\n${arrayBody.trim()}\n${after}`;
       await writeFile(HTML_FILE, newHtml);
       bakedIntoHtml = true;

@@ -514591,6 +514591,17 @@ const BRANDS = [{name:"Lost Society", cat:"Men's Fashion", desc:"Egyptian street
 /* ---------------- RENDER ---------------- */
 function grad(c1,c2){ return `linear-gradient(135deg, ${c1}, ${c2})`; }
 
+// Store text is untrusted: escape it before it goes into innerHTML.
+// esc keeps entities the feeds already contain (&amp;); escAttr encodes every &,
+// so a value read back through dataset is exactly the original.
+function escAttr(s){
+  return String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function esc(s){
+  return escAttr(s).replace(/&amp;(?=(?:[a-z][a-z0-9]*|#\d+|#x[0-9a-f]+);)/gi, '&');
+}
+function safeUrl(u){ return /^https?:\/\//i.test(u || '') ? esc(u) : '#'; }
+
 function renderCategories(){
   const el = document.getElementById('catScroll');
   el.innerHTML = CATEGORIES.map(c => {
@@ -514611,25 +514622,25 @@ function renderCategories(){
 
 function productCard(p, i){
   const thumbInner = p.image
-    ? `<img src="${p.image}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;">`
+    ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:cover;">`
     : ICONS[p.icon];
   const stockBadge = !p.inStock
     ? `<span class="soldout-badge">Sold Out</span>`
     : (p.onSale ? `<span class="sale-badge">Sale</span>` : '');
   return `
     <div class="p-card ${!p.inStock ? 'out-of-stock' : ''}" onclick="openProductModal(${i})">
-      <div class="p-thumb" style="background:${grad(p.c1,p.c2)}">
-        <a href="${p.link || '#'}" target="_blank" rel="noopener" class="source-badge" onclick="event.stopPropagation()">${PLATFORM_ICON[p.platform]} ${p.platform === 'website' ? 'Website' : p.platform[0].toUpperCase()+p.platform.slice(1)}</a>
+      <div class="p-thumb" style="background:${esc(grad(p.c1,p.c2))}">
+        <a href="${safeUrl(p.link)}" target="_blank" rel="noopener" class="source-badge" onclick="event.stopPropagation()">${PLATFORM_ICON[p.platform]} ${p.platform === 'website' ? 'Website' : esc(p.platform[0].toUpperCase()+p.platform.slice(1))}</a>
         ${stockBadge}
         ${thumbInner}
       </div>
       <div class="p-body">
-        <div class="p-brand">${p.brand}</div>
-        <div class="p-name">${p.name}</div>
-        <div class="p-cat">${p.cat}</div>
+        <div class="p-brand">${esc(p.brand)}</div>
+        <div class="p-name">${esc(p.name)}</div>
+        <div class="p-cat">${esc(p.cat)}</div>
         <div class="p-foot">
-          <div class="p-price">${p.price}</div>
-          <a href="${p.link || '#'}" target="_blank" rel="noopener" class="visit-btn" onclick="event.stopPropagation()">${p.inStock ? 'Visit Store' : 'Sold Out'}
+          <div class="p-price">${esc(p.price)}</div>
+          <a href="${safeUrl(p.link)}" target="_blank" rel="noopener" class="visit-btn" onclick="event.stopPropagation()">${p.inStock ? 'Visit Store' : 'Sold Out'}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M8 7h9v9"/></svg>
           </a>
         </div>
@@ -514647,7 +514658,7 @@ function renderProducts(list){
     grid.innerHTML = '';
     const q = filterState.query.trim();
     empty.innerHTML = q
-      ? `No products found for “${q}”. Try a different search, or fewer filters.`
+      ? `No products found for “${escAttr(q)}”. Try a different search, or fewer filters.`
       : `No products match those filters yet. Try clearing a filter or searching for a brand like “Mzaco”, “27”, “Locco” or “Mavin”.`;
     empty.style.display = 'block';
   } else {
@@ -514663,14 +514674,14 @@ function renderBrands(){
   el.innerHTML = BRANDS.map(b => `
     <div class="brand-card">
       <div class="brand-top">
-        <div class="brand-logo" style="background:${grad(b.c1,b.c2)}">${b.photo ? `<img src="${b.photo}" alt="${b.name} logo" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#fff;">` : b.init}</div>
+        <div class="brand-logo" style="background:${esc(grad(b.c1,b.c2))}">${b.photo ? `<img src="${esc(b.photo)}" alt="${esc(b.name)} logo" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#fff;">` : esc(b.init)}</div>
         <div>
-          <div class="brand-name">${b.name}</div>
-          <div class="brand-cat">${b.cat}</div>
+          <div class="brand-name">${esc(b.name)}</div>
+          <div class="brand-cat">${esc(b.cat)}</div>
         </div>
       </div>
-      <p class="brand-desc">${b.desc}</p>
-      <a href="${b.link || '#'}" target="_blank" rel="noopener" class="explore-btn">Explore brand
+      <p class="brand-desc">${esc(b.desc)}</p>
+      <a href="${safeUrl(b.link)}" target="_blank" rel="noopener" class="explore-btn">Explore brand
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
     </div>
@@ -514850,9 +514861,9 @@ function checkboxPill(id, label, options, stateKey, swatch){
   const optionsHtml = options.length
     ? options.map(opt => `
         <label class="fpill-option">
-          <input type="checkbox" ${set.has(opt) ? 'checked' : ''} onchange="toggleSetValue('${stateKey}','${opt.replace(/'/g,"\\'")}')">
+          <input type="checkbox" ${set.has(opt) ? 'checked' : ''} data-value="${escAttr(opt)}" onchange="toggleSetValue('${stateKey}', this.dataset.value)">
           ${swatch ? `<span class="fpill-swatch" style="background:${colorHex(opt)}"></span>` : ''}
-          ${opt}
+          ${esc(opt)}
         </label>`).join('')
     : `<div style="font-size:12.5px; color:var(--ink-faint); padding:6px;">None yet</div>`;
   return `
@@ -515099,21 +515110,21 @@ function openProductModal(i){
   const p = window.currentProductList[i];
   if(!p) return;
   const thumbInner = p.image
-    ? `<img src="${p.image}" alt="${p.name}">`
+    ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">`
     : ICONS[p.icon];
   const platformLabel = p.platform === 'website' ? 'Website' : p.platform[0].toUpperCase()+p.platform.slice(1);
   document.getElementById('productModalBody').innerHTML = `
-    <div class="p-modal-thumb" style="background:${grad(p.c1,p.c2)}">${thumbInner}</div>
-    <span class="eyebrow">${p.cat}</span>
-    <h3 class="modal-title">${p.name}</h3>
-    <p class="modal-sub">${p.desc || `From ${p.brand}, discovered on ${platformLabel.toLowerCase()}.`}</p>
+    <div class="p-modal-thumb" style="background:${esc(grad(p.c1,p.c2))}">${thumbInner}</div>
+    <span class="eyebrow">${esc(p.cat)}</span>
+    <h3 class="modal-title">${esc(p.name)}</h3>
+    <p class="modal-sub">${esc(p.desc || `From ${p.brand}, discovered on ${platformLabel.toLowerCase()}.`)}</p>
     <div class="p-modal-tags">
-      <a href="${p.link || '#'}" target="_blank" rel="noopener" class="p-modal-tag">${PLATFORM_ICON[p.platform]} ${platformLabel}</a>
-      <span class="p-modal-tag">${p.brand}</span>
+      <a href="${safeUrl(p.link)}" target="_blank" rel="noopener" class="p-modal-tag">${PLATFORM_ICON[p.platform]} ${esc(platformLabel)}</a>
+      <span class="p-modal-tag">${esc(p.brand)}</span>
     </div>
     <div class="p-modal-meta">
-      <div class="p-modal-price">${p.price}</div>
-      <a href="${p.link || '#'}" target="_blank" rel="noopener" class="p-modal-visit">Visit Store
+      <div class="p-modal-price">${esc(p.price)}</div>
+      <a href="${safeUrl(p.link)}" target="_blank" rel="noopener" class="p-modal-visit">Visit Store
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M8 7h9v9"/></svg>
       </a>
     </div>
@@ -515162,7 +515173,7 @@ function submitListBrand(e){
     <div class="brand-success">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
       <h3>Thanks — we've got it</h3>
-      <p>Your email app should have opened with the details filled in. Send it through and our team will review ${data.brandName || 'your brand'} shortly.</p>
+      <p>Your email app should have opened with the details filled in. Send it through and our team will review ${escAttr(data.brandName || 'your brand')} shortly.</p>
     </div>
   `;
 }

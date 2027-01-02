@@ -30,6 +30,33 @@ with sync_playwright() as p:
         check(r["n"] > 0 and r["cards"] > 0 and r["opacity"] == "1", f"'{q}' shows visible results ({r['n']})")
     check(search("zzqqxx")["n"] == 0, "nonsense search returns nothing")
     check(page.evaluate("LISTING_INBOX.endsWith('.example') === false"), "listing email is not a placeholder")
+    # store text is untrusted: it must show as text, never become markup or a script link
+    bad = page.evaluate("""() => {
+      const evil = `"'><i class=xss></i>`;
+      const p = {name:'A &amp; B ' + evil, brand:evil, cat:evil, price:'1 EGP ' + evil, desc:evil, color:evil,
+        sizes:[evil], link:'javascript:alert(1)', image:'x' + evil, platform:'website', icon:'dress',
+        c1:evil, c2:'#000', inStock:true};
+      PRODUCTS.push(p);
+      BRANDS.push({name:evil, cat:evil, desc:evil, init:evil, c1:'#000', c2:'#000', link:'javascript:alert(1)'});
+      renderBrands(); renderProducts([p]); openProductModal(0); renderFilterBar();
+      const out = {
+        injected: document.querySelectorAll('i.xss').length,
+        scriptLinks: document.querySelectorAll('a[href^="javascript:"]').length,
+        entity: document.querySelector('#productGrid .p-name').textContent.startsWith('A & B "'),
+      };
+      [...document.querySelectorAll('#filterBar input[data-value]')].find(i => i.dataset.value === evil).click();
+      out.filterValue = filterState.brands.has(evil);
+      filterState.query = evil; applyFilters();
+      filterState.query = evil + ' zzqqxx'; applyFilters();
+      out.injected += document.querySelectorAll('i.xss').length;
+      return out;
+    }""")
+    check(bad["injected"] == 0, f"store text is not turned into markup ({bad['injected']} injected)")
+    check(bad["scriptLinks"] == 0, "only http(s) links are rendered")
+    check(bad["entity"], "entities in store text still display as characters")
+    check(bad["filterValue"], "filter values with quotes still work")
+    sync = (pathlib.Path(__file__).resolve().parent.parent / "sync-products.mjs").read_text(encoding="utf-8")
+    check(r'.replace(/</g, "\\u003c")' in sync, "sync escapes '<' in the baked data")
     check(not errors, f"no JavaScript errors {errors[:3]}")
     browser.close()
 

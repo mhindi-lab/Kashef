@@ -1,7 +1,7 @@
 # Progress
 
 ## To do (top first)
-- [ ] Escape product and brand text everywhere it is put into HTML, and allow only http(s) links
+- [x] Escape product and brand text everywhere it is put into HTML, and allow only http(s) links
 - [ ] Sold-out search: say "sold out" and offer to show those items instead of "no results"
 - [ ] Remove duplicate product cards that point to the same item
 - [ ] Wrong categories left after the sync (add test cases from real product names)
@@ -14,3 +14,5 @@
 ## Needs owner
 
 ## Done
+- Escaping (2027-01-02): product cards, modal, brand cards, filter options, the no-results message and the list-brand thank-you now escape text; non-http(s) links become `#`; the sync escapes `<` in the data it bakes into the page.
+  Verify: `python tests/smoke.py` (checks from "store text is not turned into markup" to "sync escapes"). By hand: open `kashef_9.html`, tick a brand and a colour filter, open a product; `&` shows as `&`, not `&amp;`.
