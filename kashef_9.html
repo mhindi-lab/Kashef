@@ -514790,11 +514790,27 @@ CATEGORIES.forEach(c => {
   });
 });
 
+// Arabic and Franco-Arab words shoppers type, mapped to the English words stores use
+const ARABIC_WORDS = {
+  'هودي':'hoodie','تيشيرت':'tshirt','تيشرت':'tshirt','بنطلون':'pants','بنطلونات':'pants','جينز':'jeans','جاكيت':'jacket','جاكت':'jacket',
+  'شورت':'shorts','قميص':'shirt','فستان':'dress','فساتين':'dress','جيبه':'skirt','بلوفر':'sweater','شنطه':'bag','شنط':'bag',
+  'جزمه':'shoes','كوتشي':'shoes','شراب':'socks','اسود':'black','ابيض':'white','احمر':'red','ازرق':'blue','اخضر':'green','بني':'brown',
+  'رمادي':'grey','بيج':'beige','بينك':'pink','كحلي':'navy','حريمي':'women','رجالي':'men','برفان':'perfume','طرحه':'scarf',
+  'bantalon':'pants','iswed':'black','eswed':'black','abyad':'white','ahmar':'red','azra2':'blue','akhdar':'green','bonny':'brown',
+  'shanta':'bag','gazma':'shoes','kotshy':'shoes','koutchy':'shoes','2amis':'shirt','fostan':'dress','7arimy':'women','regaly':'men'
+};
+function foldArabic(s){
+  return s.replace(/[\u064b-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660);
+}
+
 // resolve a raw typed word to its canonical search form: strips plurals,
 // then matches it against the vocabulary above both exactly AND fuzzily —
 // so a misspelled word ("sneekers", "perfum") still resolves correctly.
 function normalize(word){
-  word = word.toLowerCase().replace(/[^a-z0-9]/g,'');
+  word = foldArabic(word.toLowerCase()).replace(/[^a-z0-9\u0621-\u064a]/g,'');
+  word = ARABIC_WORDS[word] || ARABIC_WORDS[word.replace(/^ال/,'')] || word;
+  if(/[\u0621-\u064a]/.test(word)) return word;
   let stemmed = word;
   if(stemmed.endsWith('es') && stemmed.length>4) stemmed = stemmed.slice(0,-2);
   else if(stemmed.endsWith('s') && stemmed.length>3) stemmed = stemmed.slice(0,-1);
@@ -514830,7 +514846,8 @@ function productTokens(p){
 
 // pulls "under 2000", "below 2000 egp", "less than 2000" out of the query
 function extractPriceLimit(q){
-  const m = q.match(/(under|below|less than|max|up to)\s*(\d{2,6})/i);
+  q = foldArabic(q).replace(/تي شيرت/g,'تيشيرت');
+  const m = q.match(/(under|below|less than|max|up to|تحت|اقل من|ta7t)\s*(\d{2,6})/i);
   if(!m) return {max:null, cleaned:q};
   return {max: parseInt(m[2],10), cleaned: q.replace(m[0],'').trim()};
 }

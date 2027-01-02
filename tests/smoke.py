@@ -85,6 +85,11 @@ with sync_playwright() as p:
     opened = page.evaluate("document.activeElement.classList.contains('modal-close')")
     page.keyboard.press("Escape"); page.wait_for_timeout(400)
     check(opened and page.evaluate("document.activeElement.classList.contains('p-card')"), "cards open by keyboard and focus returns")
+    page.evaluate('() => { clearAllFilters(); filterState.query = String(); applyFilters(); }')
+    for q in ("هودي", "هودي اسود", "تي شيرت", "bantalon iswed", "الجاكيت تحت ١٥٠٠"):
+        r = search(q)
+        check(r["n"] > 0, f"'{q}' finds products ({r['n']})")
+    check(search("ززقق")["n"] == 0, "unknown Arabic word returns nothing")
     check(not errors, f"no JavaScript errors {errors[:3]}")
     browser.close()
 
