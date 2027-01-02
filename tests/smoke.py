@@ -72,6 +72,9 @@ with sync_playwright() as p:
     check(bad["filterValue"], "filter values with quotes still work")
     sync = (pathlib.Path(__file__).resolve().parent.parent / "sync-products.mjs").read_text(encoding="utf-8")
     check(r'.replace(/</g, "\\u003c")' in sync, "sync escapes '<' in the baked data")
+    page.evaluate('() => { clearAllFilters(); filterState.query = String(); applyFilters(); }')
+    check(page.evaluate("""() => { const a={name:'Zz Twin',brand:'Qq',cat:'Bags',price:'1 EGP',color:'Teal',platform:'website',icon:'bag',inStock:true};
+      PRODUCTS.push(a,{...a,color:'Red'}); const ok = productCard(a,0).includes('· Teal'); PRODUCTS.length -= 2; return ok; }"""), "same-name colour variants show their colour")
     check(not errors, f"no JavaScript errors {errors[:3]}")
     browser.close()
 
