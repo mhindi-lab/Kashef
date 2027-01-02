@@ -409,6 +409,11 @@
   .no-results{
     text-align:center; padding:60px 20px; color:var(--ink-faint); font-size:14.5px; display:none;
   }
+  .no-results button{
+    display:block; margin:16px auto 0; cursor:pointer; background:none; font:600 13px 'Inter',sans-serif;
+    color:var(--ink); border:1px solid var(--line); padding:9px 18px; border-radius:100px;
+  }
+  .no-results button:hover{background:var(--ink); color:#fff; border-color:var(--ink);}
 
   /* ---------- BRANDS ---------- */
   .brand-grid{
@@ -514650,14 +514655,17 @@ function productCard(p, i){
   `;
 }
 
-function renderProducts(list){
+function renderProducts(list, soldOutCount = 0){
   const grid = document.getElementById('productGrid');
   const empty = document.getElementById('noResults');
   window.currentProductList = list;
   if(list.length === 0){
     grid.innerHTML = '';
     const q = filterState.query.trim();
-    empty.innerHTML = q
+    empty.innerHTML = soldOutCount
+      ? `${q ? `Everything matching “${escAttr(q)}”` : 'Everything matching those filters'} is sold out right now.
+         <button type="button" onclick="showSoldOutItems()">Show ${soldOutCount} sold-out item${soldOutCount===1?'':'s'}</button>`
+      : q
       ? `No products found for “${escAttr(q)}”. Try a different search, or fewer filters.`
       : `No products match those filters yet. Try clearing a filter or searching for a brand like “Mzaco”, “27”, “Locco” or “Mavin”.`;
     empty.style.display = 'block';
@@ -514837,18 +514845,20 @@ function colorHex(name){
   return `hsl(${hash % 360}, 35%, 55%)`;
 }
 
-const filterState = { categories:new Set(), brands:new Set(), sizes:new Set(), colors:new Set(), priceKey:null, onSale:false, sort:"recommended", query:"" };
+const filterState = { categories:new Set(), brands:new Set(), sizes:new Set(), colors:new Set(), priceKey:null, onSale:false, sort:"recommended", query:"", showSoldOut:false };
 let openPanel = null;
 const caretSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>`;
 
 function togglePanel(id){ openPanel = (openPanel === id) ? null : id; renderFilterBar(); }
-function toggleSetValue(key, value){ const s = filterState[key]; s.has(value) ? s.delete(value) : s.add(value); applyFilters(); }
-function toggleSale(){ filterState.onSale = !filterState.onSale; applyFilters(); }
-function setPriceRange(key){ filterState.priceKey = (filterState.priceKey === key) ? null : key; applyFilters(); }
+function toggleSetValue(key, value){ const s = filterState[key]; s.has(value) ? s.delete(value) : s.add(value); filterState.showSoldOut = false; applyFilters(); }
+function toggleSale(){ filterState.onSale = !filterState.onSale; filterState.showSoldOut = false; applyFilters(); }
+function setPriceRange(key){ filterState.priceKey = (filterState.priceKey === key) ? null : key; filterState.showSoldOut = false; applyFilters(); }
 function setSort(key){ filterState.sort = key; openPanel = null; applyFilters(); }
+function showSoldOutItems(){ filterState.showSoldOut = true; applyFilters(); }
 function clearAllFilters(){
   filterState.categories.clear(); filterState.brands.clear(); filterState.sizes.clear(); filterState.colors.clear();
   filterState.priceKey = null; filterState.onSale = false; filterState.sort = "recommended";
+  filterState.showSoldOut = false;
   applyFilters();
 }
 function hasActiveFilters(){
@@ -514951,8 +514961,6 @@ function applyFilters(){
     list = scored.map(r => r.p);
   }
 
-  list = list.filter(p => p.inStock || filterState.brands.has(p.brand) || (qWords.length && queryMentionsBrand(qWords, p.brand)));
-
   if(max) list = list.filter(p => priceToNumber(p.price) <= max);
   if(filterState.categories.size) list = list.filter(p => [...filterState.categories].some(c => catMatches(p.cat, c)));
   if(filterState.brands.size) list = list.filter(p => filterState.brands.has(p.brand));
@@ -514964,12 +514972,17 @@ function applyFilters(){
     list = list.filter(p => { const n = priceToNumber(p.price); return n >= r.min && n <= r.max; });
   }
 
+  // sold-out stock is filtered last, so an empty result can offer the matches it hid
+  const visible = p => p.inStock || filterState.brands.has(p.brand) || (qWords.length && queryMentionsBrand(qWords, p.brand));
+  const soldOutCount = list.filter(p => !visible(p)).length;
+  if(!filterState.showSoldOut) list = list.filter(visible);
+
   if(filterState.sort === "price-asc") list = [...list].sort((a,b) => priceToNumber(a.price) - priceToNumber(b.price));
   else if(filterState.sort === "price-desc") list = [...list].sort((a,b) => priceToNumber(b.price) - priceToNumber(a.price));
   else if(filterState.sort === "name-az") list = [...list].sort((a,b) => a.name.localeCompare(b.name));
   else if(filterState.sort === "newest") list = [...list].reverse();
 
-  renderProducts(list);
+  renderProducts(list, soldOutCount);
   renderFilterBar();
   const countEl = document.getElementById('resultCount');
   if(countEl) countEl.textContent = `${list.length} product${list.length===1?'':'s'}`;
@@ -514981,6 +514994,7 @@ function applyFilters(){
 
 function runSearch(){
   filterState.query = document.getElementById('heroSearch').value;
+  filterState.showSoldOut = false;
   document.getElementById('products').scrollIntoView({behavior:'smooth', block:'start'});
   applyFilters();
 }
@@ -514994,6 +515008,7 @@ function selectCategoryFromCard(catName){
   filterState.categories = new Set([catName]);
   document.getElementById('heroSearch').value = '';
   filterState.query = '';
+  filterState.showSoldOut = false;
   document.getElementById('products').scrollIntoView({behavior:'smooth', block:'start'});
   applyFilters();
 }

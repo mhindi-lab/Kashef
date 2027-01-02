@@ -29,6 +29,21 @@ with sync_playwright() as p:
         r = search(q)
         check(r["n"] > 0 and r["cards"] > 0 and r["opacity"] == "1", f"'{q}' shows visible results ({r['n']})")
     check(search("zzqqxx")["n"] == 0, "nonsense search returns nothing")
+    # a search that only matches sold-out items says so and offers to show them
+    page.evaluate("""() => PRODUCTS.push({name:'Qvxjw Kaftan', brand:'Wmbrq', cat:"Women's Fashion", price:'500 EGP',
+      link:'https://example.com/q', platform:'website', icon:'dress', c1:'#000', c2:'#000', inStock:false})""")
+    r = search("qvxjw")
+    text = page.inner_text("#noResults")
+    check(r["n"] == 0 and "is sold out" in text and "No products" not in text, "sold-out only search says sold out")
+    offer = page.locator("#noResults button")
+    if offer.count():
+        offer.click()
+    check(page.evaluate("currentProductList.map(p => p.name).join()") == "Qvxjw Kaftan", "sold-out items can be shown on request")
+    search("zzqqxx")
+    check(offer.count() == 0, "no sold-out offer when nothing matches")
+    search("qvxjw")
+    check(offer.count() == 1, "a new search hides sold-out items again")
+    page.evaluate("PRODUCTS.pop()")
     check(page.evaluate("LISTING_INBOX.endsWith('.example') === false"), "listing email is not a placeholder")
     # store text is untrusted: it must show as text, never become markup or a script link
     bad = page.evaluate("""() => {
