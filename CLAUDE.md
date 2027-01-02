@@ -50,4 +50,5 @@ Hosting is GitHub Pages from `main`.
 Both must pass before every commit. Add a check to `tests/smoke.py` for each bug you fix. Do not run the full sync locally: it hits brand stores and rewrites generated files.
 
 ## Git
+Once per clone run `git config core.hooksPath .githooks`: it blocks pushes to `main`. Never bypass it with `--no-verify`.
 One small commit per fix, with a clear message. Push with `git push origin dev`. Undo with `git revert`.
