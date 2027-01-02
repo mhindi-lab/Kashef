@@ -680,7 +680,7 @@
       <p>Every card links straight to the seller's Instagram, Facebook or website. Kashef never sells or ships anything itself.</p>
     </div>
     <div class="filter-bar reveal" id="filterBar"></div>
-    <div class="product-grid reveal" id="productGrid"></div>
+    <div class="product-grid" id="productGrid"></div>
     <div class="no-results" id="noResults">No products match that search yet — try “dress”, “shoes” or “makeup”.</div>
   </div>
 </section>
@@ -514752,6 +514752,8 @@ function normalize(word){
 
   if(VOCAB[word]) return VOCAB[word];
   if(VOCAB[stemmed]) return VOCAB[stemmed];
+  // a word that really appears in a product name is not a typo (e.g. socks)
+  if(PRODUCTS.some(p => p.name.toLowerCase().split(/[^a-z0-9]+/).some(w => w === word || w === stemmed))) return stemmed;
 
   let best = null, bestDist = Infinity;
   for(const key in VOCAB){
@@ -514767,12 +514769,12 @@ function tokenScore(qWord, targetWord){
   if(targetWord === qWord) return 3;
   if(targetWord.startsWith(qWord) || qWord.startsWith(targetWord)) return 2;
   const dist = editDistance(qWord, targetWord);
-  if(dist <= typoBudget(Math.max(qWord.length, targetWord.length))) return 1;
+  if(qWord[0] === targetWord[0] && dist <= typoBudget(Math.max(qWord.length, targetWord.length))) return 1;
   return 0;
 }
 
 function productTokens(p){
-  return [...p.name.toLowerCase().split(/\s+/), ...p.brand.toLowerCase().split(/\s+/), ...p.cat.toLowerCase().split(/\s+/), (p.color||'').toLowerCase(), p.icon]
+  return [...p.name.toLowerCase().split(/\s+/), ...p.brand.toLowerCase().split(/\s+/), ...p.cat.toLowerCase().split(/\s+/), (p.color||'').toLowerCase(), ['dress','shirt'].includes(p.icon) ? '' : p.icon]
     .map(w => w.replace(/[^a-z0-9]/g,''))
     .filter(Boolean);
 }
