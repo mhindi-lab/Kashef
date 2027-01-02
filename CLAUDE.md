@@ -45,9 +45,10 @@ Hosting is GitHub Pages from `main`.
 `pip install playwright && python -m playwright install chromium` once, then:
 
     python tests/smoke.py
+    node tests/classify.mjs
     node --check sync-products.mjs
 
-Both must pass before every commit. Add a check to `tests/smoke.py` for each bug you fix. Do not run the full sync locally: it hits brand stores and rewrites generated files.
+All must pass before every commit. Add a check to `tests/smoke.py` for each bug you fix. Do not run the full sync locally: it hits brand stores and rewrites generated files.
 
 ## Git
 Once per clone run `git config core.hooksPath .githooks`: it blocks pushes to `main`. Never bypass it with `--no-verify`.
