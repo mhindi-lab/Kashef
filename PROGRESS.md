@@ -22,3 +22,4 @@
 - Sync no longer writes unused embeddings (about half of the catalog size).
 - More category rules, checked by `node tests/classify.mjs`.
 - Catalog split (owner approved 2027-01-02): products moved out of the page into data/, one file per brand.
+- Added 15 brands (25 in total) and synced them on dev. Fixed one-letter words in product names matching unrelated searches.

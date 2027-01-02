@@ -46,6 +46,7 @@ with sync_playwright() as p:
     search("qvxjw")
     check(offer.count() == 1, "a new search hides sold-out items again")
     page.evaluate("PRODUCTS.pop()")
+    check(page.evaluate("tokenScore('zzqqxx', 'z')") == 0, "one-letter words do not match longer queries")
     check(page.evaluate("LISTING_INBOX.endsWith('.example') === false"), "listing email is not a placeholder")
     # store text is untrusted: it must show as text, never become markup or a script link
     bad = page.evaluate("""() => {

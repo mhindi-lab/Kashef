@@ -1271,7 +1271,8 @@ function normalize(word){
 function tokenScore(qWord, targetWord){
   if(!qWord || !targetWord) return 0;
   if(targetWord === qWord) return 3;
-  if(targetWord.startsWith(qWord) || qWord.startsWith(targetWord)) return 2;
+  // a one or two letter word in a product name ("Z World") must not match every query starting with it
+  if(targetWord.startsWith(qWord) || (targetWord.length > 2 && qWord.startsWith(targetWord))) return 2;
   const dist = editDistance(qWord, targetWord);
   if(qWord[0] === targetWord[0] && dist <= typoBudget(Math.max(qWord.length, targetWord.length))) return 1;
   return 0;
